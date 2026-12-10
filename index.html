@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>سحب الفائزين | استبيان رضا المتدربين</title>
+<style>
+  :root{
+    --bg:#f3f6f6; --card:#fff; --ink:#10302f; --muted:#5d7574; --line:#dfe8e7;
+    --brand:#0b6e69; --brand-dark:#07504c; --gold:#d9a52b; --ok:#12875a; --bad:#c2503a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  [hidden]{display:none !important}
+  body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  header{background:linear-gradient(135deg,var(--brand-dark),var(--brand));color:#fff;padding:32px 16px 56px;text-align:center}
+  header h1{font-size:clamp(1.5rem,4vw,2.2rem)}
+  header p{opacity:.85}
+  main{max-width:1000px;margin:-32px auto 40px;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 6px 20px rgba(10,60,58,.06)}
+  .card h2{font-size:1.15rem;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+  .step{background:var(--brand);color:#fff;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:.9rem;flex:none}
+  #drop{display:block;border:2px dashed #9dc3c0;border-radius:14px;padding:30px;text-align:center;cursor:pointer;transition:.2s}
+  #drop:hover,#drop.over,#drop:focus-within{background:#e9f4f3;border-color:var(--brand)}
+  #drop strong{display:block;font-size:1.05rem}
+  #drop small,.hint{color:var(--muted);font-size:.87rem}
+  #file{position:absolute;opacity:0;width:1px;height:1px}
+  .msg{margin-top:12px;font-weight:600}
+  .msg.err{color:var(--bad)} .msg.ok{color:var(--ok)}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .tile{border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center}
+  .tile b{display:block;font-size:2rem;line-height:1.3;font-variant-numeric:tabular-nums}
+  .tile span{color:var(--muted);font-size:.9rem}
+  .tile.ok{background:#ecf7f1;border-color:#bfe3d0} .tile.ok b{color:var(--ok)}
+  .tile.bad{background:#fcf0ed;border-color:#f0cdc5} .tile.bad b{color:var(--bad)}
+  .bar{height:14px;border-radius:7px;background:var(--bad);overflow:hidden;margin:18px 0 6px}
+  .bar i{display:block;height:100%;background:var(--ok);width:0;transition:width .8s}
+  .legend{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted)}
+  details{margin-top:14px} summary{cursor:pointer;color:var(--brand);font-weight:600;font-size:.9rem}
+  .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:12px}
+  label.f{display:block;font-weight:600;font-size:.92rem}
+  input[type=number],select{width:100%;margin-top:6px;padding:11px 12px;border:1px solid #bcd1cf;border-radius:10px;font:inherit;background:#fff;color:inherit}
+  .box{border:2px solid var(--gold);background:linear-gradient(180deg,#fffdf6,#fff)}
+  .check{display:flex;gap:8px;align-items:center;margin-top:14px;font-size:.92rem}
+  .summary{margin:16px 0;text-align:center;font-weight:600;color:var(--brand-dark);min-height:1.6em}
+  button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:10px 18px;background:var(--brand);color:#fff;font-weight:600}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button.ghost{background:transparent;border:1px solid currentColor;color:var(--brand)}
+  #go{display:block;width:100%;font-size:1.35rem;padding:16px;background:linear-gradient(135deg,#e4b441,#c08c14);color:#2b1d00}
+  #go:not(:disabled):hover{filter:brightness(1.07)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:.93rem}
+  th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right}
+  th{background:#eef5f4}
+
+  /* شاشة السحب */
+  #stage{position:fixed;inset:0;z-index:10;background:radial-gradient(circle at 50% 30%,#0f7b75,#042b29 75%);color:#fff;display:flex;flex-direction:column;align-items:center;overflow:auto;padding:24px 16px}
+  #stage .inner{margin:auto;width:100%;max-width:1300px;text-align:center}
+  #count{font-size:clamp(8rem,35vw,18rem);font-weight:800;color:#ffd76a;line-height:1.1;text-shadow:0 0 40px rgba(255,215,106,.5)}
+  #count.pop{animation:pop .9s ease-out}
+  @keyframes pop{0%{transform:scale(2);opacity:0}30%{transform:scale(1);opacity:1}100%{transform:scale(.75);opacity:.3}}
+  #roll{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  #roll div{border:1px solid rgba(255,215,106,.6);border-radius:10px;background:rgba(255,255,255,.09);padding:10px 8px;min-height:76px;display:grid;place-items:center;font-weight:700;font-size:clamp(.85rem,1.4vw,1.15rem)}
+  #progress{margin-top:14px;font-size:1.2rem;color:#ffd76a;font-variant-numeric:tabular-nums}
+  #stageTitle{font-size:clamp(1.3rem,4vw,2rem);margin-bottom:18px}
+  #winners{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;list-style:none;margin-top:10px}
+  #winners li{flex:0 0 calc((100% - 48px) / 5);min-width:0;background:#fff;color:var(--ink);border-radius:14px;padding:14px;border-top:5px solid var(--gold);animation:rise .5s cubic-bezier(.2,1.5,.4,1)}
+  #winners .n{color:var(--gold);font-weight:800}
+  #winners .name{font-weight:700;font-size:1.12rem}
+  #winners .id{color:var(--muted);font-size:.88rem}
+  #winners .amt{color:var(--ok);font-weight:700}
+  @keyframes rise{from{transform:translateY(30px) scale(.8);opacity:0}}
+  .stagebtns{display:flex;gap:10px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+  .stagebtns button{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.5)}
+  #confetti{position:fixed;inset:0;pointer-events:none;z-index:11}
+  @media (max-width:800px){
+    #roll{grid-template-columns:repeat(2,minmax(0,1fr))}
+    #winners li{flex-basis:calc((100% - 12px) / 2)}
+  }
+  @media print{
+    header,#cardFile,#cardStats,#cardDraw,#stage,#confetti,.actions{display:none !important}
+    body{background:#fff} main{margin:0;max-width:none} .card{box-shadow:none;border:0}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎁 سحب الفائزين</h1>
+  <p>استبيان رضا المتدربين</p>
+</header>
+
+<main>
+  <section class="card" id="cardFile">
+    <h2><span class="step">1</span> إرفاق ملف الاستبيان</h2>
+    <label id="drop">
+      <input type="file" id="file" accept=".xlsx,.xls,.csv">
+      <strong>📂 اسحب الملف هنا أو اضغط للاختيار</strong>
+      <small>Excel أو CSV — تتم المعالجة على جهازك فقط ولا يُرفع الملف إلى أي خادم</small>
+    </label>
+    <p class="msg" id="fileMsg" role="status"></p>
+  </section>
+
+  <section class="card" id="cardStats" hidden>
+    <h2><span class="step">2</span> إحصائية الاستبيان</h2>
+    <div class="tiles">
+      <div class="tile"><b id="sTotal">0</b><span>إجمالي الاستجابات</span></div>
+      <div class="tile"><b id="sUnique">0</b><span>المشاركون (دون تكرار)</span></div>
+      <div class="tile ok"><b id="sOk">0</b><span>✅ مكتمل ومعتمد</span></div>
+      <div class="tile bad"><b id="sBad">0</b><span>❌ غير معتمد (غير مكتمل)</span></div>
+      <div class="tile"><b id="sDup">0</b><span>استجابات مكررة مستبعدة</span></div>
+    </div>
+    <div class="bar"><i id="sBar"></i></div>
+    <div class="legend"><span id="sOkPct"></span><span id="sBadPct"></span></div>
+    <details>
+      <summary>إعدادات قراءة الأعمدة</summary>
+      <div class="fields">
+        <label class="f">عمود تمييز المتدرب (مشاركة واحدة لكل قيمة)<select id="colId"></select></label>
+        <label class="f">عمود اسم المتدرب<select id="colName"></select></label>
+      </div>
+      <p class="hint" id="rule" style="margin-top:8px"></p>
+    </details>
+  </section>
+
+  <section class="card box" id="cardDraw" hidden>
+    <h2><span class="step">3</span> صندوق السحب</h2>
+    <div class="fields">
+      <label class="f">عدد المتدربين الفائزين<input type="number" id="nWin" min="1" step="1" value="5"></label>
+      <label class="f">مقدار المبلغ (ريال)<input type="number" id="amount" min="0" step="any" value="500"></label>
+      <label class="f">طريقة احتساب المبلغ
+        <select id="mode">
+          <option value="each">لكل فائز</option>
+          <option value="total">إجمالي يقسَّم على الفائزين</option>
+        </select>
+      </label>
+    </div>
+    <label class="check"><input type="checkbox" id="exclude" checked> استبعاد من فاز سابقاً من السحوبات التالية</label>
+    <p class="summary" id="drawSummary"></p>
+    <button id="go">🎲 ابدأ السحب</button>
+  </section>
+
+  <section class="card" id="cardLog" hidden>
+    <h2><span class="step">★</span> سجل الفائزين</h2>
+    <div class="actions">
+      <button id="export">⬇️ تصدير Excel</button>
+      <button class="ghost" id="print">🖨️ طباعة</button>
+    </div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>السحب</th><th>م</th><th>الاسم</th><th>الرقم / المعرّف</th><th>المبلغ (ريال)</th><th>الوقت</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div id="stage" hidden role="dialog" aria-modal="true" aria-label="السحب">
+  <div class="inner">
+    <h2 id="stageTitle"></h2>
+    <div id="count"></div>
+    <div id="roll"></div>
+    <p id="progress"></p>
+    <ol id="winners"></ol>
+    <div class="stagebtns">
+      <button id="skip">تخطي الحركة ⏭</button>
+      <button id="full">⛶ ملء الشاشة</button>
+      <button id="sound">🔊 الصوت</button>
+      <button id="close">إغلاق</button>
+    </div>
+  </div>
+</div>
+<canvas id="confetti"></canvas>
+
+<script src="xlsx.full.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const fmt = n => n.toLocaleString("en-US", {maximumFractionDigits: 2});
+const state = { headers: [], rows: [], questions: [], people: [], rounds: [] };
+
+/* ---------- قراءة الملف ---------- */
+const clean = v => String(v ?? "").replace(/\s+/g, " ").trim();
+const latinDigits = s => s.replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660);
+// أعمدة ليست أسئلة: لا تدخل في حساب اكتمال الاستبيان
+const META = /^(id|المعرف|وقت|start time|completion time|last modified|email|name$|البريد|الاسم|اسم |الرقم|رقم |طابع زمني|timestamp|total points|quiz feedback|grade posted|points|feedback)|ملاحظ|مقترح|اقتراح|تعليق/i;
+
+async function loadFile(file){
+  if (!file) return;
+  if (state.rounds.length && !confirm("تحميل ملف جديد سيمسح سجل الفائزين الحالي. هل تريد المتابعة؟")) return;
+  try{
+    if (typeof XLSX === "undefined") throw new Error("ملف المكتبة xlsx.full.min.js غير موجود بجانب الصفحة");
+    const buf = await file.arrayBuffer();
+    let wb;
+    if (/\.csv$/i.test(file.name)){
+      let text;
+      try { text = new TextDecoder("utf-8", {fatal:true}).decode(buf); }
+      catch { text = new TextDecoder("windows-1256").decode(buf); }
+      wb = XLSX.read(text.replace(/^﻿/, ""), {type:"string", raw:true});
+    } else wb = XLSX.read(buf, {type:"array"});
+
+    const data = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], {header:1, defval:"", blankrows:false, raw:false});
+    if (data.length < 2) throw new Error("الملف لا يحتوي على استجابات");
+
+    state.headers = data[0].map((h, i) => clean(h) || `عمود ${i+1}`);
+    state.rows = data.slice(1).filter(r => r.some(c => clean(c)));
+    state.questions = state.headers.map((h, i) => i).filter(i => !META.test(state.headers[i]));
+    state.rounds = [];
+
+    const find = (...res) => { for (const re of res){ const i = state.headers.findIndex(h => re.test(h)); if (i >= 0) return i; } return -1; };
+    const idCol = find(/الرقم (التدريبي|الأكاديمي|الاكاديمي|الجامعي)|رقم المتدرب/, /الهوية|السجل المدني/, /البريد|e-?mail/i);
+    const nameCol = find(/^(الاسم|name)$/i, /اسم المتدرب|الاسم/);
+    if (!state.questions.length) throw new Error("لم يتم العثور على أعمدة أسئلة في الملف");
+    if (idCol < 0 && nameCol < 0) throw new Error("لم يتم العثور على عمود الرقم التدريبي أو البريد أو الاسم");
+
+    for (const [sel, val] of [[$("colId"), idCol < 0 ? nameCol : idCol], [$("colName"), nameCol < 0 ? idCol : nameCol]]){
+      sel.replaceChildren(...state.headers.map((h, i) => new Option(h.slice(0, 60), i)));
+      sel.value = val;
+    }
+    $("fileMsg").textContent = `✔ تم تحميل: ${file.name}`;
+    $("fileMsg").className = "msg ok";
+    $("cardStats").hidden = $("cardDraw").hidden = false;
+    analyse();
+    renderLog();
+  }catch(e){
+    $("fileMsg").textContent = `تعذّرت قراءة الملف: ${e.message}`;
+    $("fileMsg").className = "msg err";
+  }
+}
+
+/* ---------- الإحصائية: مشاركة واحدة لكل متدرب ---------- */
+function analyse(){
+  const idCol = +$("colId").value, nameCol = +$("colName").value;
+  const map = new Map();
+  state.rows.forEach((r, n) => {
+    let id = latinDigits(clean(r[idCol]));
+    if (id.includes("@")) id = id.split("@")[0];
+    const key = id.toLowerCase() || `__row${n}`;
+    const complete = state.questions.every(i => clean(r[i]));
+    const p = map.get(key);
+    // إذا تكرر المتدرب تكفي استجابة مكتملة واحدة لاعتماده
+    if (!p) map.set(key, {key, id, name: clean(r[nameCol]) || id || `استجابة ${n+1}`, complete});
+    else if (complete && !p.complete) Object.assign(p, {complete, name: clean(r[nameCol]) || p.name});
+  });
+  state.people = [...map.values()];
+
+  const total = state.rows.length, unique = state.people.length;
+  const ok = state.people.filter(p => p.complete).length;
+  const pct = unique ? ok / unique * 100 : 0;
+  $("sTotal").textContent = fmt(total);
+  $("sUnique").textContent = fmt(unique);
+  $("sOk").textContent = fmt(ok);
+  $("sBad").textContent = fmt(unique - ok);
+  $("sDup").textContent = fmt(total - unique);
+  $("sBar").style.width = pct + "%";
+  $("sOkPct").textContent = `معتمد ${pct.toFixed(1)}%`;
+  $("sBadPct").textContent = `غير معتمد ${(100 - pct).toFixed(1)}%`;
+  $("rule").textContent = `الاستبيان المعتمد هو الذي أُجيب فيه عن جميع الأسئلة (${state.questions.length} سؤالاً). لا يدخل السحب إلا المعتمدون.`;
+  updateDraw();
+}
+
+/* ---------- صندوق السحب ---------- */
+function pool(){
+  const won = new Set($("exclude").checked ? state.rounds.flatMap(r => r.winners.map(w => w.key)) : []);
+  return state.people.filter(p => p.complete && !won.has(p.key));
+}
+function settings(){
+  const n = Number($("nWin").value), amount = Number($("amount").value), size = pool().length;
+  if (!size) return {error: "لا يوجد متدربون مؤهلون للسحب"};
+  if (!Number.isInteger(n) || n < 1) return {error: "أدخل عدد الفائزين (1 على الأقل)"};
+  if (n > size) return {error: `عدد الفائزين أكبر من عدد المؤهلين (${fmt(size)})`};
+  if ($("amount").value === "" || amount < 0) return {error: "أدخل مقدار المبلغ"};
+  const each = $("mode").value === "each" ? amount : Math.floor(amount / n * 100) / 100;
+  return {n, each, size};
+}
+function updateDraw(){
+  const s = settings();
+  $("drawSummary").textContent = s.error ??
+    `المؤهلون: ${fmt(s.size)} • الفائزون: ${fmt(s.n)} • لكل فائز: ${fmt(s.each)} ريال • الإجمالي: ${fmt(s.each * s.n)} ريال`;
+  $("go").disabled = !!s.error;
+}
+
+// رقم عشوائي عادل (بدون انحياز) من مولّد التشفير في المتصفح
+function randomInt(max){
+  const limit = 0x100000000 - (0x100000000 % max), a = new Uint32Array(1);
+  do crypto.getRandomValues(a); while (a[0] >= limit);
+  return a[0] % max;
+}
+function pick(list, n){
+  const a = list.slice();
+  for (let i = 0; i < n; i++){
+    const j = i + randomInt(a.length - i);
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a.slice(0, n);
+}
+// إخفاء جزء من الرقم عند العرض على الشاشة
+const mask = id => id.length > 5 ? id.slice(0, 3) + "•••" + id.slice(-3) : id;
+
+/* ---------- الحركة ---------- */
+let skipped = false, wake = null, running = 0, muted = false, audio = null;
+const wait = ms => skipped ? Promise.resolve() : new Promise(res => {
+  const t = setTimeout(res, ms);
+  wake = () => { clearTimeout(t); res(); };
+});
+function beep(freq, dur = .12){
+  if (muted || skipped || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(.12, audio.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + dur);
+  o.connect(g).connect(audio.destination);
+  o.start(); o.stop(audio.currentTime + dur);
+}
+
+async function draw(){
+  const s = settings();
+  if (s.error || !$("stage").hidden) return;
+  const candidates = pool();
+  // يُحدَّد الفائزون ويُسجَّلون فور الضغط؛ الحركة للعرض فقط
+  const winners = pick(candidates, s.n);
+  state.rounds.push({winners, each: s.each, time: new Date()});
+  renderLog();
+  updateDraw();
+
+  const run = ++running;
+  const alive = () => run === running;
+  skipped = false;
+  try { audio ??= new AudioContext(); audio.resume(); } catch {}
+  $("stage").hidden = false;
+  document.body.style.overflow = "hidden";
+  $("winners").replaceChildren();
+  $("roll").hidden = $("progress").hidden = true;
+  $("count").hidden = false;
+  $("skip").hidden = false;
+  $("skip").focus();
+  $("stageTitle").textContent = `استعدوا… ${fmt(candidates.length)} متدرب في السحب`;
+
+  for (let i = 5; i >= 1 && !skipped; i--){
+    const c = $("count");
+    c.textContent = i;
+    c.classList.remove("pop"); void c.offsetWidth; c.classList.add("pop");
+    beep(520);
+    await wait(1000);
+    if (!alive()) return;
+  }
+  $("count").hidden = true;
+
+  // عرض سريع لأسماء جميع المشاركين: 20 اسماً في كل لقطة خلال 10 ثوانٍ تقريباً
+  $("roll").hidden = $("progress").hidden = false;
+  $("stageTitle").textContent = "جاري السحب…";
+  const PER = 20, pages = Math.ceil(candidates.length / PER);
+  const pageTime = Math.max(120, Math.min(600, 10000 / pages));
+  const order = pick(candidates, candidates.length);
+  for (let p = 0; p < pages && !skipped; p++){
+    $("roll").replaceChildren(...order.slice(p * PER, (p + 1) * PER).map(c => {
+      const d = document.createElement("div");
+      d.textContent = c.name;
+      return d;
+    }));
+    $("progress").textContent = `${fmt(Math.min((p + 1) * PER, order.length))} من ${fmt(order.length)}`;
+    beep(500 + p % 5 * 60, .04);
+    await wait(pageTime);
+    if (!alive()) return;
+  }
+  $("roll").hidden = $("progress").hidden = true;
+
+  $("stageTitle").textContent = "🎉 مبروك للفائزين 🎉";
+  confetti();
+  const gap = Math.max(150, Math.min(1100, 9000 / winners.length));
+  for (const [i, w] of winners.entries()){
+    const li = document.createElement("li");
+    for (const [cls, text] of [["n", `الفائز ${i+1}`], ["name", w.name], ["id", mask(w.id)], ["amt", `${fmt(s.each)} ريال`]]){
+      const d = document.createElement("div");
+      d.className = cls; d.textContent = text; li.append(d);
+      if (cls === "id") d.dir = "ltr";
+    }
+    $("winners").append(li);
+    if (!skipped) li.scrollIntoView({behavior: "smooth", block: "nearest"});
+    beep(880, .25);
+    await wait(gap);
+    if (!alive()) return;
+  }
+  $("skip").hidden = true;
+}
+
+function confetti(){
+  const cv = $("confetti"), cx = cv.getContext("2d");
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  cv.width = innerWidth; cv.height = innerHeight;
+  const colors = ["#ffd76a", "#34d1a0", "#ff7a66", "#6cc4ff", "#fff"];
+  const bits = Array.from({length: 220}, () => ({
+    x: Math.random() * cv.width, y: -Math.random() * cv.height, w: 6 + Math.random() * 6,
+    vy: 2 + Math.random() * 4, vx: Math.random() * 2 - 1, a: Math.random() * 6,
+    c: colors[Math.floor(Math.random() * colors.length)]
+  }));
+  const start = performance.now(), run = running;
+  (function frame(t){
+    cx.clearRect(0, 0, cv.width, cv.height);
+    if (run !== running || t - start > 6000) return;
+    for (const b of bits){
+      b.x += b.vx; b.y += b.vy; b.a += .12;
+      cx.fillStyle = b.c;
+      cx.fillRect(b.x, b.y, b.w, b.w * Math.abs(Math.sin(b.a)));
+    }
+    requestAnimationFrame(frame);
+  })(start);
+}
+
+function closeStage(){
+  running++; wake?.();
+  $("stage").hidden = true;
+  document.body.style.overflow = "";
+  if (document.fullscreenElement) document.exitFullscreen();
+}
+
+/* ---------- السجل والتصدير ---------- */
+function logRows(){
+  return state.rounds.flatMap((r, k) => r.winners.map((w, i) =>
+    [k + 1, i + 1, w.name, w.id, r.each, r.time.toLocaleString("ar-SA-u-ca-gregory-nu-latn")]));
+}
+function renderLog(){
+  $("cardLog").hidden = !state.rounds.length;
+  $("logBody").replaceChildren(...logRows().map(row => {
+    const tr = document.createElement("tr");
+    for (const v of row){ const td = document.createElement("td"); td.textContent = v; tr.append(td); }
+    return tr;
+  }));
+}
+function exportExcel(){
+  const ws = XLSX.utils.aoa_to_sheet([["السحب", "م", "الاسم", "الرقم / المعرّف", "المبلغ (ريال)", "الوقت"], ...logRows()]);
+  ws["!cols"] = [8, 6, 36, 18, 14, 24].map(wch => ({wch}));
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = {Views: [{RTL: true}]};
+  XLSX.utils.book_append_sheet(wb, ws, "الفائزون");
+  XLSX.writeFile(wb, "الفائزون في سحب الاستبيان.xlsx");
+}
+
+/* ---------- الأحداث ---------- */
+$("file").onchange = e => { loadFile(e.target.files[0]); e.target.value = ""; };
+for (const ev of ["dragenter", "dragover"]) $("drop").addEventListener(ev, e => { e.preventDefault(); $("drop").classList.add("over"); });
+$("drop").addEventListener("dragleave", () => $("drop").classList.remove("over"));
+$("drop").addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("over"); loadFile(e.dataTransfer.files[0]); });
+// منع المتصفح من فتح الملف إذا أُفلت خارج المربع
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => e.preventDefault());
+
+$("colId").onchange = $("colName").onchange = () => {
+  if (state.rounds.length && !confirm("تغيير الأعمدة سيمسح سجل الفائزين. متابعة؟")) return;
+  state.rounds = []; analyse(); renderLog();
+};
+for (const id of ["nWin", "amount", "mode", "exclude"]) $(id).addEventListener("input", updateDraw);
+$("go").onclick = draw;
+$("skip").onclick = () => { skipped = true; wake?.(); $("skip").hidden = true; };
+$("close").onclick = closeStage;
+$("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : $("stage").requestFullscreen();
+$("sound").onclick = () => { muted = !muted; $("sound").textContent = muted ? "🔇 صامت" : "🔊 الصوت"; };
+addEventListener("keydown", e => { if (e.key === "Escape" && !$("stage").hidden) closeStage(); });
+$("export").onclick = exportExcel;
+$("print").onclick = () => print();
+addEventListener("beforeunload", e => { if (state.rounds.length) e.preventDefault(); });
+</script>
+</body>
+</html>
